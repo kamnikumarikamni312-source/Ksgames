@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>5 Mini HTML5 Games</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #121212;
+            color: #ffffff;
+            text-align: center;
+            margin: 0;
+            padding: 15px;
+        }
+        h1 { color: #00ffcc; margin-bottom: 10px; }
+        .menu {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        button {
+            background: #00ffcc;
+            color: #121212;
+            border: none;
+            padding: 10px 15px;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        button:hover { background: #00ccaa; }
+        .game-box {
+            display: none;
+            background: #1e1e1e;
+            padding: 20px;
+            border-radius: 12px;
+            max-width: 350px;
+            margin: auto;
+            box-shadow: 0 0 15px rgba(0, 255, 204, 0.2);
+        }
+        .active { display: block; }
+        
+        /* Tic Tac Toe */
+        .ttt-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 80px);
+            gap: 5px;
+            justify-content: center;
+            margin: 15px auto;
+        }
+        .ttt-cell {
+            width: 80px;
+            height: 80px;
+            background: #333;
+            font-size: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            border-radius: 5px;
+        }
+        /* Snake */
+        canvas {
+            background: #000;
+            border: 2px solid #00ffcc;
+            margin: 10px auto;
+            display: block;
+        }
+        input {
+            padding: 8px;
+            font-size: 16px;
+            width: 100px;
+            text-align: center;
+            border-radius: 5px;
+            border: none;
+        }
+        .controls button {
+            margin: 3px;
+            padding: 10px 18px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>🎮 5 HTML5 Games</h1>
+    
+    <!-- गेम चुनने का मेनू -->
+    <div class="menu">
+        <button onclick="openGame('ttt')">1. Tic-Tac-Toe</button>
+        <button onclick="openGame('guess')">2. Guess Number</button>
+        <button onclick="openGame('rps')">3. Rock Paper Scissors</button>
+        <button onclick="openGame('clicker')">4. Speed Clicker</button>
+        <button onclick="openGame('snake')">5. Snake Game</button>
+    </div>
+
+    <!-- गेम 1: Tic-Tac-Toe -->
+    <div id="ttt" class="game-box active">
+        <h2>Tic-Tac-Toe</h2>
+        <div id="ttt-status">Player X की बारी</div>
+        <div class="ttt-grid" id="ttt-board"></div>
+        <button onclick="resetTTT()">Restart</button>
+    </div>
+
+    <!-- गेम 2: Guess the Number -->
+    <div id="guess" class="game-box">
+        <h2>Guess the Number (1-100)</h2>
+        <input type="number" id="guessInput" placeholder="1-100">
+        <button onclick="checkGuess()">Check</button>
+        <p id="guessResult">कोई नंबर डालें!</p>
+        <button onclick="resetGuess()">New Number</button>
+    </div>
+
+    <!-- गेम 3: Rock Paper Scissors -->
+    <div id="rps" class="game-box">
+        <h2>Rock Paper Scissors</h2>
+        <button onclick="playRPS('Rock')">✊ Rock</button>
+        <button onclick="playRPS('Paper')">✋ Paper</button>
+        <button onclick="playRPS('Scissors')">✌️ Scissors</button>
+        <p id="rpsResult">अपना मूव चुनें!</p>
+    </div>
+
+    <!-- गेम 4: Speed Clicker -->
+    <div id="clicker" class="game-box">
+        <h2>Speed Clicker (10 sec)</h2>
+        <p>Score: <span id="clickScore">0</span> | Time: <span id="clickTime">10</span>s</p>
+        <button onclick="countClick()" style="padding: 25px 40px; font-size: 20px;">CLICK ME!</button>
+        <br><br>
+        <button onclick="resetClicker()">Restart</button>
+    </div>
+
+    <!-- गेम 5: Snake Game -->
+    <div id="snake" class="game-box">
+        <h2>Snake Game</h2>
+        <p>Score: <span id="snakeScore">0</span></p>
+        <canvas id="snakeCanvas" width="240" height="240"></canvas>
+        <div class="controls">
+            <button onclick="setDir('UP')">⬆️</button><br>
+            <button onclick="setDir('LEFT')">⬅️</button>
+            <button onclick="setDir('DOWN')">⬇️</button>
+            <button onclick="setDir('RIGHT')">➡️</button>
+        </div>
+        <br>
+        <button onclick="startSnake()">Start / Restart</button>
+    </div>
+
+<script>
+    // गेम स्विच करने का फ़ंक्शन
+    function openGame(gameId) {
+        document.querySelectorAll('.game-box').forEach(box => box.classList.remove('active'));
+        document.getElementById(gameId).classList.add('active');
+    }
+
+    // --- 1. Tic-Tac-Toe ---
+    let tttBoard = ['', '', '', '', '', '', '', '', ''];
+    let tttTurn = 'X';
+    let tttActive = true;
+    const winPatterns = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+
+    function drawTTT() {
+        const board = document.getElementById('ttt-board');
+        board.innerHTML = '';
+        tttBoard.forEach((cell, i) => {
+            const div = document.createElement('div');
+            div.className = 'ttt-cell';
+            div.innerText = cell;
+            div.onclick = () => moveTTT(i);
+            board.appendChild(div);
+        });
+    }
+    function moveTTT(i) {
+        if (!tttActive || tttBoard[i] !== '') return;
+        tttBoard[i] = tttTurn;
+        drawTTT();
+        if (winPatterns.some(p => p.every(idx => tttBoard[idx] === tttTurn))) {
+            document.getElementById('ttt-status').innerText = `🎉 Player ${tttTurn} जीता!`;
+            tttActive = false;
+        } else if (!tttBoard.includes('')) {
+            document.getElementById('ttt-status').innerText = 'मैच ड्रॉ!';
+            tttActive = false;
+        } else {
+            tttTurn = tttTurn === 'X' ? 'O' : 'X';
+            document.getElementById('ttt-status').innerText = `Player ${tttTurn} की बारी`;
+        }
+    }
+    function resetTTT() {
+        tttBoard = ['', '', '', '', '', '', '', '', ''];
+        tttTurn = 'X';
+        tttActive = true;
+        document.getElementById('ttt-status').innerText = 'Player X की बारी';
+        drawTTT();
+    }
+    drawTTT();
+
+    // --- 2. Guess the Number ---
+    let secretNum = Math.floor(Math.random() * 100) + 1;
+    function checkGuess() {
+        const val = parseInt(document.getElementById('guessInput').value);
+        const res = document.getElementById('guessResult');
+        if (isNaN(val)) res.innerText = 'सही नंबर डालें!';
+        else if (val === secretNum) res.innerText = '🎉 सही जवाब! आप जीते!';
+        else if (val < secretNum) res.innerText = 'थोड़ा बड़ा नंबर सोचें!';
+        else res.innerText = 'थोड़ा छोटा नंबर सोचें!';
+    }
+    function resetGuess() {
+        secretNum = Math.floor(Math.random() * 100) + 1;
+        document.getElementById('guessResult').innerText = 'नया नंबर बन गया है!';
+        document.getElementById('guessInput').value = '';
+    }
+
+    // --- 3. Rock Paper Scissors ---
+    function playRPS(user) {
+        const choices = ['Rock', 'Paper', 'Scissors'];
+        const comp = choices[Math.floor(Math.random() * 3)];
+        let msg = `आप: ${user} | कंप्यूटर: ${comp} → `;
+        if (user === comp) msg += 'ड्रॉ!';
+        else if ((user === 'Rock' && comp === 'Scissors') || 
+                 (user === 'Paper' && comp === 'Rock') || 
+                 (user === 'Scissors' && comp === 'Paper')) msg += '🎉 आप जीते!';
+        else msg += 'आप हारे!';
+        document.getElementById('rpsResult').innerText = msg;
+    }
+
+    // --- 4. Speed Clicker ---
+    let clicks = 0, timeLeft = 10, clickTimer = null;
+    function countClick() {
+        if (timeLeft <= 0) return;
+        if (!clickTimer) {
+            clickTimer = setInterval(() => {
+                timeLeft--;
+                document.getElementById('clickTime').innerText = timeLeft;
+                if (timeLeft <= 0) {
+                    clearInterval(clickTimer);
+                    alert(`समय खत्म! आपका स्कोर: ${clicks}`);
+                }
+            }, 1000);
+        }
+        clicks++;
+        document.getElementById('clickScore').innerText = clicks;
+    }
+    function resetClicker() {
+        clearInterval(clickTimer);
+        clickTimer = null;
+        clicks = 0;
+        timeLeft = 10;
+        document.getElementById('clickScore').innerText = clicks;
+        document.getElementById('clickTime').innerText = timeLeft;
+    }
+
+    // --- 5. Snake Game ---
+    const canvas = document.getElementById('snakeCanvas');
+    const ctx = canvas.getContext('2d');
+    let snake, food, dir, snakeInterval, sScore;
+
+    function startSnake() {
+        snake = [{x: 120, y: 120}];
+        dir = 'RIGHT';
+        sScore = 0;
+        document.getElementById('snakeScore').innerText = sScore;
+        spawnFood();
+        clearInterval(snakeInterval);
+        snakeInterval = setInterval(updateSnake, 180);
+    }
+    function spawnFood() {
+        food = {
+            x: Math.floor(Math.random() * 12) * 20,
+            y: Math.floor(Math.random() * 12) * 20
+        };
+    }
+    function setDir(newDir) {
+        if (newDir === 'UP' && dir !== 'DOWN') dir = 'UP';
+        if (newDir === 'DOWN' && dir !== 'UP') dir = 'DOWN';
+        if (newDir === 'LEFT' && dir !== 'RIGHT') dir = 'LEFT';
+        if (newDir === 'RIGHT' && dir !== 'LEFT') dir = 'RIGHT';
+    }
+    document.addEventListener('keydown', e => {
+        if (e.key === 'ArrowUp') setDir('UP');
+        if (e.key === 'ArrowDown') setDir('DOWN');
+        if (e.key === 'ArrowLeft') setDir('LEFT');
+        if (e.key === 'ArrowRight') setDir('RIGHT');
+    });
+    function updateSnake() {
+        let head = {x: snake[0].x, y: snake[0].y};
+        if (dir === 'UP') head.y -= 20;
+        if (dir === 'DOWN') head.y += 20;
+        if (dir === 'LEFT') head.x -= 20;
+        if (dir === 'RIGHT') head.x += 20;
+
+        if (head.x < 0 || head.y < 0 || head.x >= 240 || head.y >= 240 || snake.some(s => s.x === head.x && s.y === head.y)) {
+            clearInterval(snakeInterval);
+            alert('Game Over! Score: ' + sScore);
+            return;
+        }
+        snake.unshift(head);
+        if (head.x === food.x && head.y === food.y) {
+            sScore++;
+            document.getElementById('snakeScore').innerText = sScore;
+            spawnFood();
+        } else {
+            snake.pop();
+        }
+        ctx.clearRect(0, 0, 240, 240);
+        ctx.fillStyle = '#ff3366';
+        ctx.fillRect(food.x, food.y, 18, 18);
+        ctx.fillStyle = '#00ffcc';
+        snake.forEach(s => ctx.fillRect(s.x, s.y, 18, 18));
+    }
+</script>
+</body>
+</html>
